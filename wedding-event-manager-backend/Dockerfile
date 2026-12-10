@@ -3,22 +3,18 @@ FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /app
 
 COPY pom.xml .
-COPY .mvn .mvn
-COPY mvnw .
-RUN chmod +x mvnw 2>/dev/null || true
-
-RUN ./mvnw dependency:go-offline -B || mvn dependency:go-offline -B
+RUN mvn dependency:go-offline -B
 
 COPY src ./src
-RUN ./mvnw clean package -DskipTests -B || mvn clean package -DskipTests -B
+RUN mvn clean package -DskipTests -B
 
 # Stage 2: Run JAR with Temurin JRE 25
 FROM eclipse-temurin:25-jre
 WORKDIR /app
 
-COPY --from=build /app/target/*-SNAPSHOT.jar app.jar 2>/dev/null || COPY --from=build /app/target/*.jar app.jar
+COPY --from=build /app/target/*.jar app.jar
 
-ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
+ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=55.0 -XX:TieredStopAtLevel=1"
 
 EXPOSE 8181
 
